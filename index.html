@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Fisha Pending Report - F2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1f24;--mute:#5d6670;--line:#dfe3e8;--head:#e4e9f1;--blue:#3b5b8c;--g:#2e7d4f;--a:#c98a14;--r:#b3261e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:14px/1.45 Inter,Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{max-width:1120px;margin:0 auto;padding:22px 26px 30px}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;max-width:1120px;margin:0 auto;padding:12px 26px 0}
+.bar select,.bar button{min-height:40px;font:600 14px Inter,sans-serif;border-radius:8px;border:1px solid var(--line);background:#fff;padding:0 12px;color:var(--ink)}
+.bar button{background:var(--g);color:#fff;border:0;cursor:pointer}
+.bar span{color:var(--mute);font-size:12px}
+.top{font-size:10px;letter-spacing:.08em;color:var(--mute);margin:0 0 4px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px;font-weight:800}
+.lead{margin:0;font-size:14px}
+.lead b.red,.red{color:var(--r)}
+.src{font-size:10px;color:var(--mute);margin:6px 0 0}
+.sec{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px;margin:22px 0 12px}
+.sec h2{margin:0;font-size:16px;font-weight:700}
+.sec h2 small{font:400 10px "IBM Plex Mono",monospace;color:var(--mute);margin-right:8px}
+.sec span{font-size:10px;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px}
+@media(max-width:820px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.kpi{border:1px solid var(--line);border-radius:7px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;font-weight:700}
+.kpi span{font-size:11px;color:var(--mute)}
+.stack{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:12px 0 6px;background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:10px;color:var(--mute)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.legend i.dash{width:16px;height:0;border-top:1.5px dashed var(--mute);border-radius:0;vertical-align:3px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--line);border-radius:9px;padding:13px 15px}
+.panel h3{margin:0;font-size:13px;font-weight:700}
+.panel p.sub{margin:2px 0 10px;font-size:11px;color:var(--mute)}
+.bars{display:grid;gap:6px}
+.br{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:8px;font-size:10px}
+.br .n{color:var(--mute);text-align:right;font-family:"IBM Plex Mono",monospace}
+.br .t{position:relative;height:18px}
+.br.sm .t{height:11px}
+.seg{display:flex;height:100%;align-items:center}
+.seg i{height:100%}
+.seg em{font:600 10px "IBM Plex Mono",monospace;font-style:normal;padding-left:6px;white-space:nowrap}
+.seg em.ne{font:italic 400 10px Inter,sans-serif;color:var(--mute);padding:0}
+.lim{position:absolute;top:-3px;bottom:-3px;border-left:1.5px dashed var(--mute)}
+.grp{font:700 9px Inter,sans-serif;color:var(--blue);letter-spacing:.04em;margin-top:5px}
+.axis{position:relative;height:14px;margin:6px 0 0 74px;font:9px "IBM Plex Mono",monospace;color:var(--mute)}
+.axis span{position:absolute;transform:translateX(-50%)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th{background:var(--head);color:var(--blue);font:500 9px "IBM Plex Mono",monospace;text-align:left;padding:6px}
+td{padding:4px 6px;border-bottom:1px solid var(--line)}
+td:first-child{white-space:nowrap}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font:700 9px Inter,sans-serif;padding:1px 8px;border-radius:9px}
+.HOLD{background:#fde2e0;color:var(--r)}
+.ALARM{background:var(--r);color:#fff}
+.RUNNING{background:#dcefe2;color:var(--g)}
+.NE{background:#eceef1;color:var(--mute);font-style:italic;font-weight:400}
+.LOW{background:#fff1d6;color:#8a5a00}
+.note{font-size:10px;color:var(--mute);margin-top:12px}
+.note b{color:var(--ink)}
+.p2{margin-top:30px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+@page{size:A4 landscape;margin:8mm}
+@media print{
+  .bar{display:none}.page{padding:0;max-width:none}
+  .p2{break-before:page;margin-top:0}.panel,.kpi{break-inside:avoid}
+  .kpis{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+  .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  body{font-size:12px}h1{font-size:26px}.sec{margin:14px 0 8px}
+  .p2 .bars{gap:2px}.br.sm .t{height:8px}.p2 td{padding:1px 5px}.p2 table{font-size:9.5px}
+  .p2 .sec{margin-top:0}.p2 .panel{padding:10px 12px}.p2 .grp{margin-top:2px}.p2 .pill{padding:0 6px}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <select id="date" aria-label="Report date"></select>
+  <button id="print" type="button">Print / Save PDF</button>
+  <button id="reload" type="button" style="background:#fff;color:var(--ink);border:1px solid var(--line)">Refresh data</button>
+  <span id="status">Loading data from the Daily Entry sheet…</span>
+</div>
+
+<div class="page" id="app">
+  <header>
+    <p class="top mono">GIZA UNIT 2 · FISHA CONTROL · DAILY 6 PM REPORT</p>
+    <h1>Fisha Pending Report - F2</h1>
+    <p class="lead" id="lead"></p>
+    <p class="src mono" id="src"></p>
+  </header>
+
+  <div class="sec"><h2><small>01</small>Summary</h2><span id="sumTag"></span></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="stack" id="sbar"></div>
+  <div class="legend"><span><i style="background:var(--g)"></i>Less than 2 days</span><span><i style="background:var(--a)"></i>2–3 days</span><span><i style="background:var(--r)"></i>More than 3 days</span></div>
+
+  <div class="sec"><h2><small>02</small>By responsible PM</h2><span>aged share</span></div>
+  <div class="two">
+    <div class="panel"><h3>Pending Fishas by PM and age</h3><p class="sub">Share at the end of each bar is Fishas older than 2 days.</p>
+      <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--g)"></i>Less than 2 days</span><span><i style="background:var(--a)"></i>2–3 days</span><span><i style="background:var(--r)"></i>More than 3 days</span></div>
+      <div class="bars" id="pmBars"></div><div class="axis" id="pmAxis"></div></div>
+    <div class="panel"><h3>PM summary</h3><p class="sub">Lines reported, aging split and lines on HOLD or ALARM.</p>
+      <table><thead><tr><th>PM</th><th class="num">LINES</th><th class="num">&lt; 2 D</th><th class="num">2–3 D</th><th class="num">&gt; 3 D</th><th class="num">TOTAL</th><th class="num">HOLD</th></tr></thead><tbody id="pmTbl"></tbody></table></div>
+  </div>
+  <p class="note"><b>Buckets.</b> As on the paper report: Less than 2 days, More than 2 days (shown as 2–3 days) and More than 3 days, counted separately so they add up to the line total. <b>Status.</b> From the Daily Entry sheet: Total check, Aging check, Line status and WIP level (HOLD at 30+ Fishas, ALARM at 40+, LOW WIP under 15). <b>Source.</b> Daily Entry tab of the Pending Fisha Google Sheet, read live each time the page opens; the page shows the date selected above.</p>
+
+  <div class="p2">
+    <div class="sec"><h2><small>03</small>By line</h2><span id="lineTag"></span></div>
+    <div class="two">
+      <div class="panel"><h3>Pending Fishas by line and age</h3><p class="sub">Grouped by responsible PM. Red total = line on HOLD or ALARM.</p>
+        <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--g)"></i>Less than 2 days</span><span><i style="background:var(--a)"></i>2–3 days</span><span><i style="background:var(--r)"></i>More than 3 days</span><span><i class="dash"></i>HOLD limit (30 Fishas)</span></div>
+        <div class="bars" id="lnBars"></div><div class="axis" id="lnAxis"></div></div>
+      <div class="panel"><h3>Line status</h3><p class="sub">HOLD = no new Fisha issue until released by Fisha Controller + Line Supervisor.</p>
+        <table><thead><tr><th>LINE</th><th>PM</th><th class="num">&lt; 2 D</th><th class="num">2–3 D</th><th class="num">&gt; 3 D</th><th class="num">TOTAL</th><th>STATUS</th><th>WIP</th><th>REASON</th></tr></thead><tbody id="lnTbl"></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+// ---- settings ----
+const SHEET_ID = '1kA8IazDWmyGWHecLk--tFLU8sL3BXLIMujz2iX02AsY';  // "Pending Fisha F2" (Anyone with the link can view)
+const TAB      = 'Sheet1';   // data tab
+const RANGE    = 'A4:L';     // header row 4, data below
+
+let DATA = [];
+const PICK = new URLSearchParams(location.search).get('date') || '';
+const pad = n => String(n).padStart(2, '0');
+function cellDate(c) {
+  if (!c || c.v == null) return '';
+  const m = String(c.v).match(/^Date\((\d+),(\d+),(\d+)/);
+  if (m) return `${m[1]}-${pad(+m[2] + 1)}-${pad(m[3])}`;
+  return String(c.f || c.v).trim();
+}
+const cv  = c => (c && c.v != null) ? c.v : '';
+const cn  = c => { const v = cv(c); if (v === '' ) return null; const n = Number(v); return isNaN(n) ? null : n; };
+const cs  = c => String((c && (c.v != null ? c.v : c.f)) ?? '').trim();
+
+window.onData = function (res) {
+  if (!res || res.status === 'error' || !res.table) {
+    $('status').textContent = 'Could not read the sheet. Check that it is shared as "Anyone with the link – Viewer".';
+    return;
+  }
+  DATA = res.table.rows.map(r => r.c || []).filter(c => cellDate(c[0]) && cs(c[2])).map(c => ({
+    d: cellDate(c[0]), pm: cs(c[1]).toUpperCase(), line: cs(c[2]),
+    a: cn(c[3]), b: cn(c[4]), c: cn(c[5]),
+    tc: cs(c[8]), ac: cs(c[9]), st: cs(c[10]), wip: cs(c[11])
+  }));
+  const keep = $('date').value;
+  const dates = [...new Set(DATA.map(r => r.d))].sort().reverse();
+  $('date').innerHTML = dates.map(d => `<option>${esc(d)}</option>`).join('');
+  $('date').value = dates.includes(keep) ? keep : dates.includes(PICK) ? PICK : (dates[0] || '');
+  const t = new Date();
+  $('status').textContent = `Live from the Daily Entry sheet · loaded ${pad(t.getHours())}:${pad(t.getMinutes())}`;
+  render();
+};
+function load() {
+  $('status').textContent = 'Loading data from the Daily Entry sheet…';
+  const old = document.getElementById('gviz'); if (old) old.remove();
+  const s = document.createElement('script');
+  s.id = 'gviz';
+  s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:onData&headers=1` +
+          `&sheet=${encodeURIComponent(TAB)}&range=${RANGE}&t=${Date.now()}`;
+  s.onerror = () => { $('status').textContent = 'Could not reach Google Sheets. Check the connection and press Refresh data.'; };
+  document.body.appendChild(s);
+}
+const HOLD_LIMIT = 30;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+$('date').addEventListener('change', render);
+$('reload').addEventListener('click', load);
+$('print').addEventListener('click', () => { try { window.print(); } catch (e) { alert('Press Ctrl+P to print or save as PDF.'); } });
+
+const seg = (a, b, c, max, lab) =>
+  `<div class="seg"><i style="width:${a/max*100}%;background:var(--g)"></i><i style="width:${b/max*100}%;background:var(--a)"></i><i style="width:${c/max*100}%;background:var(--r)"></i>${lab}</div>`;
+const axis = (max, step, scale) => { let s = ''; for (let v = 0; v <= max; v += step) s += `<span style="left:${v/scale*100}%">${v}</span>`; return s; };
+
+function render() {
+  const d = $('date').value;
+  if (!d) return;
+  const rows = DATA.filter(r => r.d === d);
+  const L = rows.map(r => {
+    const ne = r.st === 'No entry' || (r.a == null && r.b == null && r.c == null);
+    if (ne) return { line: r.line, pm: r.pm, ne: true };
+    const a = r.a || 0, b = r.b || 0, c = r.c || 0, tot = a + b + c;
+    const st = r.st || 'RUNNING', bad = st === 'HOLD' || st === 'ALARM';
+    const tc = r.tc && r.tc !== 'OK', ac = r.ac && r.ac !== 'OK';
+    const why = tc && ac ? `Total ${r.tc} + aging ${r.ac}` : tc ? `Total pending ${r.tc}` : ac ? `More than 3 days ${r.ac}` : 'Within limits';
+    return { line: r.line, pm: r.pm, a, b, c, tot, st, bad, wip: r.wip, why };
+  });
+  const ok = L.filter(l => !l.ne);
+  const S = k => ok.reduce((s, l) => s + l[k], 0);
+  const A = S('a'), B = S('b'), C = S('c'), T = A + B + C;
+  const H = ok.filter(l => l.st === 'HOLD').length, AL = ok.filter(l => l.st === 'ALARM').length, NE = L.length - ok.length;
+  const pct = T ? Math.round((B + C) / T * 100) : 0;
+
+  $('lead').innerHTML = `<b>${T}</b> Fishas pending across <b>${ok.length}</b> lines on <b>${esc(d)}</b>. <b class="red">${pct}%</b> are older than 2 days, and <b class="red">${H + AL}</b> lines are on HOLD or ALARM.`;
+  $('src').textContent = `Report date ${d} · Source: Daily Entry tab, Pending Fisha Google Sheet`;
+  $('sumTag').textContent = `${T} pending`;
+  $('kpis').innerHTML = [[T,'Total pending Fisha',''],[A,'Less than 2 days','var(--g)'],[B,'2–3 days','var(--a)'],[C,'More than 3 days','var(--r)'],[H,'Lines on HOLD','var(--r)'],[AL,'Lines on ALARM','var(--r)'],[NE,'Lines with no entry','']]
+    .map(([v, l, c]) => `<div class="kpi"><b style="color:${c || 'inherit'}">${v}</b><span>${l}</span></div>`).join('');
+  $('sbar').innerHTML = T ? `<i style="flex:${A};background:var(--g)"></i><i style="flex:${B};background:var(--a)"></i><i style="flex:${C};background:var(--r)"></i>` : '';
+
+  // PM
+  const pms = []; L.forEach(l => { if (!pms.includes(l.pm)) pms.push(l.pm); });
+  const P = pms.map(pm => { const o = ok.filter(l => l.pm === pm), s = k => o.reduce((x, l) => x + l[k], 0);
+    return { pm, n: o.length, a: s('a'), b: s('b'), c: s('c'), t: s('tot'), h: o.filter(l => l.bad).length }; });
+  const pmMax = Math.max(20, Math.ceil(Math.max(0, ...P.map(p => p.t)) / 20) * 20), pmSc = pmMax * 1.3;
+  $('pmBars').innerHTML = P.map(p => `<div class="br"><span class="n">${esc(p.pm)}</span><div class="t">${seg(p.a, p.b, p.c, pmSc, `<em>${p.t} · ${p.t ? Math.round((p.b + p.c) / p.t * 100) : 0}% aged</em>`)}</div></div>`).join('');
+  $('pmAxis').innerHTML = axis(pmMax, pmMax / 5, pmSc);
+  $('pmTbl').innerHTML = P.map(p => `<tr><td>${esc(p.pm)}</td><td class="num">${p.n}</td><td class="num">${p.a}</td><td class="num">${p.b}</td><td class="num">${p.c}</td><td class="num">${p.t}</td><td class="num">${p.h}</td></tr>`).join('');
+
+  // Lines
+  $('lineTag').textContent = `${H + AL}/${ok.length} on HOLD or ALARM`;
+  const lnMax = Math.max(35, Math.ceil(Math.max(0, ...ok.map(l => l.tot)) / 5) * 5), lnSc = lnMax * 1.12;
+  let last = '';
+  $('lnBars').innerHTML = L.map(l => {
+    const g = l.pm !== last ? `<div class="grp">${esc(l.pm)}</div>` : ''; last = l.pm;
+    const lim = `<span class="lim" style="left:${HOLD_LIMIT / lnSc * 100}%"></span>`;
+    const bar = l.ne ? `<div class="seg"><em class="ne">No entry</em></div>`
+      : seg(l.a, l.b, l.c, lnSc, `<em class="${l.bad ? 'red' : ''}">${l.tot}</em>`);
+    return g + `<div class="br sm"><span class="n">${esc(l.line)}</span><div class="t">${bar}${lim}</div></div>`;
+  }).join('');
+  $('lnAxis').innerHTML = axis(lnMax, lnMax > 50 ? 10 : 5, lnSc);
+  $('lnTbl').innerHTML = L.map(l => l.ne
+    ? `<tr><td>${esc(l.line)}</td><td>${esc(l.pm)}</td><td></td><td></td><td></td><td></td><td><span class="pill NE">No entry</span></td><td></td><td>Blank on report</td></tr>`
+    : `<tr><td>${esc(l.line)}</td><td>${esc(l.pm)}</td><td class="num">${l.a}</td><td class="num">${l.b}</td><td class="num">${l.c}</td><td class="num${l.bad ? ' red' : ''}">${l.tot}</td>` +
+      `<td><span class="pill ${esc(l.st)}">${esc(l.st)}</span></td><td>${l.wip === 'LOW WIP' ? '<span class="pill LOW">LOW</span>' : esc(l.wip)}</td><td>${esc(l.why)}</td></tr>`).join('');
+}
+load();
+}
+</script>
+</body>
+</html>
