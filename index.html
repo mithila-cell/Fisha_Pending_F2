@@ -72,6 +72,8 @@ td:first-child{white-space:nowrap}
 .dc{display:inline-block;min-width:27px;text-align:center;padding:2px 4px;border-radius:5px;font:600 10px "IBM Plex Mono",monospace;margin-right:3px;background:#dcefe2;color:#1f6b3f}
 .dc.x{background:var(--r);color:#fff}.dc.n{background:#eceef1;color:var(--mute)}.dc.s{outline:1.5px dashed var(--a);outline-offset:-1px}
 .READY{background:var(--g);color:#fff}.WATCH{background:#fff1d6;color:#8a5a00}.OVER{background:var(--r);color:#fff}
+.dd{display:inline-block;text-align:center;margin-right:3px}.dd small{display:block;font:9px "IBM Plex Mono",monospace;color:var(--mute)}.dd .dc{margin:0}
+.done{border-top:3px solid var(--g)}
 .prog{white-space:nowrap;font:600 11px "IBM Plex Mono",monospace}
 @page{size:A4 landscape;margin:8mm}
 @media print{
@@ -129,9 +131,14 @@ td:first-child{white-space:nowrap}
 
   <div class="p2">
     <div class="sec"><h2><small>04</small>Sign-off tracker</h2><span id="soTag"></span></div>
-    <div class="panel"><h3>Reports in a row within the WIP limit</h3><p class="sub" id="soSub"></p>
-      <div class="legend" style="margin-bottom:10px"><span><i style="background:#dcefe2"></i>Within limit</span><span><i style="background:var(--r)"></i>Over limit, count restarts</span><span><i style="background:#eceef1"></i>No entry, not counted</span><span><i style="border:1.5px dashed var(--a)"></i>Same figures as the report before, recount</span></div>
-      <div class="so"><table><thead><tr><th>LINE</th><th>PM</th><th id="soDays"></th><th>PROGRESS</th><th>SIGN-OFF</th></tr></thead><tbody id="soTbl"></tbody></table></div></div>
+    <p class="note" id="soSub" style="margin:0 0 10px"></p>
+    <div class="legend" style="margin-bottom:12px"><span><i style="background:#dcefe2"></i>Within limit</span><span><i style="background:var(--r)"></i>Over limit, count restarts</span><span><i style="background:#eceef1"></i>No entry, not counted</span><span><i style="border:1.5px dashed var(--a)"></i>Same figures as the report before, recount</span></div>
+    <div class="two">
+      <div class="panel done"><h3>Signed off <b id="soN"></b></h3><p class="sub">The 5 reports each line was signed off on. A signed-off line stays here.</p>
+        <div class="so"><table><thead><tr><th>LINE</th><th>PM</th><th>SIGN-OFF DAYS (FISHAS)</th><th>SIGNED OFF</th></tr></thead><tbody id="soTbl"></tbody></table></div></div>
+      <div class="panel"><h3>Pending sign-off <b id="peN"></b></h3><p class="sub">Last 5 reports. A line moves to Signed off by itself at 5/5.</p>
+        <div class="so"><table><thead><tr><th>LINE</th><th>PM</th><th id="soDays"></th><th>DAYS OK</th><th>STATUS</th></tr></thead><tbody id="peTbl"></tbody></table></div></div>
+    </div>
   </div>
 </div>
 
@@ -186,6 +193,7 @@ function load() {
 const HOLD_LIMIT = 30;
 const SIGNOFF_MAX  = 30;  // 30 Fishas = 360 pcs. 31 or more is a violation. Use 29 if 30 must also count as one.
 const SIGNOFF_DAYS = 5;   // reports in a row needed before sign-off
+const SIGNOFF_FROM = '2026-12-16';  // counting starts at this report date
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -248,12 +256,13 @@ function render() {
     ? `<tr><td>${esc(l.line)}</td><td>${esc(l.pm)}</td><td></td><td></td><td></td><td></td><td><span class="pill NE">No entry</span></td><td></td><td>Blank on report</td></tr>`
     : `<tr><td>${esc(l.line)}</td><td>${esc(l.pm)}</td><td class="num">${l.a}</td><td class="num">${l.b}</td><td class="num">${l.c}</td><td class="num${l.bad ? ' red' : ''}">${l.tot}</td>` +
       `<td><span class="pill ${esc(l.st)}">${esc(l.st)}</span></td><td>${l.wip === 'LOW WIP' ? '<span class="pill LOW">LOW</span>' : esc(l.wip)}</td><td>${esc(l.why)}</td></tr>`).join('');
-  renderSignoff(d, rows);
+  renderSignoff(d);
 }
 
-// Sign-off tracker: counts back from the selected date
-function renderSignoff(d, rows) {
+// Sign-off tracker, up to the selected date. The first 5 reports in a row within the limit sign a line off for good.
+function renderSignoff(d) {
   const dates = [...new Set(DATA.map(r => r.d))].filter(x => x <= d).sort();
+  const track = dates.filter(x => x >= SIGNOFF_FROM);
   const map = new Map(DATA.map(r => [r.d + '|' + r.line, r]));
   const get = (day, line) => {
     const r = map.get(day + '|' + line);
@@ -261,33 +270,40 @@ function renderSignoff(d, rows) {
     const v = [r.a || 0, r.b || 0, r.c || 0];
     return { t: v[0] + v[1] + v[2], k: v.join() };
   };
-  const show = dates.slice(-SIGNOFF_DAYS);
-  const S = rows.map(r => {
-    let n = 0;
-    for (let i = dates.length - 1; i >= 0 && n < SIGNOFF_DAYS; i--) {
-      const x = get(dates[i], r.line);
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dm = x => +x.slice(8) + ' ' + MON[+x.slice(5, 7) - 1];
+  const chip = (day, line) => {
+    const x = get(day, line), i = dates.indexOf(day), y = i > 0 ? get(dates[i - 1], line) : null;
+    if (!x) return `<span class="dc n" title="${esc(day)}: no entry">–</span>`;
+    const same = y && y.k === x.k;
+    return `<span class="dc${x.t > SIGNOFF_MAX ? ' x' : ''}${same ? ' s' : ''}" title="${esc(day)}${same ? ': same as the report before' : ''}">${x.t}</span>`;
+  };
+  const lines = new Map();
+  DATA.filter(r => r.d === d || (r.d >= SIGNOFF_FROM && r.d <= d)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).forEach(r => lines.set(r.line, r.pm));
+  const done = [], pend = [];
+  lines.forEach((pm, line) => {
+    let run = [];
+    for (const day of track) {
+      const x = get(day, line);
       if (!x) continue;
-      if (x.t > SIGNOFF_MAX) break;
-      n++;
+      if (x.t > SIGNOFF_MAX) run = []; else run.push(day);
+      if (run.length === SIGNOFF_DAYS) break;
     }
-    const now = get(d, r.line);
-    const st = !now ? 'NE' : now.t > SIGNOFF_MAX ? 'OVER' : n >= SIGNOFF_DAYS ? 'READY' : 'WATCH';
-    const cells = show.map(day => {
-      const x = get(day, r.line), i = dates.indexOf(day), y = i > 0 ? get(dates[i - 1], r.line) : null;
-      if (!x) return '<span class="dc n" title="' + esc(day) + ': no entry">–</span>';
-      const same = y && y.k === x.k;
-      return `<span class="dc${x.t > SIGNOFF_MAX ? ' x' : ''}${same ? ' s' : ''}" title="${esc(day)}${same ? ': same as the report before' : ''}">${x.t}</span>`;
-    }).join('');
-    return { line: r.line, pm: r.pm, n, st, cells };
+    if (run.length === SIGNOFF_DAYS) { done.push({ line, pm, run, on: run[SIGNOFF_DAYS - 1] }); return; }
+    const now = get(d, line);
+    pend.push({ line, pm, n: run.length, st: !now ? 'NE' : now.t > SIGNOFF_MAX ? 'OVER' : 'WATCH' });
   });
-  const rank = { READY: 0, WATCH: 1, OVER: 2, NE: 3 };
-  const label = { READY: 'READY', WATCH: 'WATCHING', OVER: 'OVER LIMIT', NE: 'No entry' };
-  S.sort((a, b) => rank[a.st] - rank[b.st] || b.n - a.n);
-  const c = k => S.filter(x => x.st === k).length;
-  $('soTag').textContent = `${c('READY')} ready · ${c('WATCH')} watching · ${c('OVER')} over limit`;
-  $('soSub').textContent = `A line is ready after ${SIGNOFF_DAYS} reports in a row at ${SIGNOFF_MAX} Fishas (${SIGNOFF_MAX * 12} pcs) or less, up to the selected date.`;
+  const num = x => +x.line.replace(/\D/g, '');
+  done.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : num(a) - num(b)));
+  const rank = { WATCH: 0, OVER: 1, NE: 2 }, label = { WATCH: 'WATCHING', OVER: 'OVER LIMIT', NE: 'No entry' };
+  pend.sort((a, b) => rank[a.st] - rank[b.st] || b.n - a.n || num(a) - num(b));
+  const show = dates.slice(-SIGNOFF_DAYS);
+  $('soTag').textContent = `${done.length} signed off · ${pend.length} pending`;
+  $('soN').textContent = `(${done.length})`; $('peN').textContent = `(${pend.length})`;
+  $('soSub').textContent = `A line is signed off after ${SIGNOFF_DAYS} reports in a row at ${SIGNOFF_MAX} Fishas (${SIGNOFF_MAX * 12} pcs) or less, counted from ${dm(SIGNOFF_FROM)} ${SIGNOFF_FROM.slice(0, 4)}. After sign-off the plant team owns the line; its daily status is in section 03.`;
   $('soDays').innerHTML = show.map(x => `<span class="dc" style="background:none;color:inherit;padding:0 4px">${esc(x.slice(8))}</span>`).join('');
-  $('soTbl').innerHTML = S.map(x => `<tr><td>${esc(x.line)}</td><td>${esc(x.pm)}</td><td style="white-space:nowrap">${x.cells}</td><td class="prog">${x.st === 'NE' ? '–' : x.n + '/' + SIGNOFF_DAYS}</td><td><span class="pill ${x.st}">${label[x.st]}</span></td></tr>`).join('');
+  $('soTbl').innerHTML = done.map(x => `<tr><td><b>${esc(x.line)}</b></td><td>${esc(x.pm)}</td><td style="white-space:nowrap">${x.run.map(day => `<span class="dd"><small>${+day.slice(8)}/${+day.slice(5, 7)}</small>${chip(day, x.line)}</span>`).join('')}</td><td style="white-space:nowrap"><span class="pill READY">${dm(x.on)}</span></td></tr>`).join('') || '<tr><td colspan="4">No lines signed off yet</td></tr>';
+  $('peTbl').innerHTML = pend.map(x => `<tr><td>${esc(x.line)}</td><td>${esc(x.pm)}</td><td style="white-space:nowrap">${show.map(day => chip(day, x.line)).join('')}</td><td class="prog">${x.n}/${SIGNOFF_DAYS}</td><td><span class="pill ${x.st}">${label[x.st]}</span></td></tr>`).join('') || '<tr><td colspan="5">All lines are signed off</td></tr>';
 }
 load();
 }
